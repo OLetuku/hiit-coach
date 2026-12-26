@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#060809">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="claude:search" content="A voice-guided HIIT interval coach with a different THENX video workout each day, that runs 45 seconds of work and 15 seconds of rest through bodyweight cardio routines. A wireframe human figure on a black stage demonstrates each move while a spoken coach announces what is up next and counts down the last ten seconds. Pick a routine, set 10 to 30 minutes and press start; also called an interval timer or workout timer.">
+<meta name="claude:search" content="A voice-guided HIIT interval coach with a different THENX video workout each day, that runs 45 seconds of work and 15 seconds of rest through bodyweight cardio routines. A wireframe human figure on a black stage demonstrates each move while a spoken coach announces what is up next and counts down the last five seconds. Pick a routine, set 10 to 30 minutes and press start; also called an interval timer or workout timer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
 <style>
@@ -216,7 +216,7 @@ function cues(st) {
   const { g, i, left, into } = st, sec = Math.ceil(left / 1000), key = (c) => i + ":" + c, once = (c, f) => { if (!S.said[key(c)]) { S.said[key(c)] = 1; f(); } };
   if (g.k === "rest") once("next", () => into < 2000 && say("Rest. Up next, " + nm(g.m) + ".", true));
   if (g.k === "ready") once("first", () => into < 2000 && say("First up, " + nm(g.m) + ".", true));
-  if (g.k !== "work" && sec <= (g.k === "ready" ? 6 : 10) && sec >= 1) once("n" + sec, () => say(WORDS[sec], true));
+  if (g.k !== "work" && sec <= 5 && sec >= 1) once("n" + sec, () => say(WORDS[sec], true));
   if (g.k === "work") {
     once("go", () => into < 1500 && say("Go. " + nm(g.m) + "!", true));
     if (sec <= 3 && sec >= 1) once("w" + sec, () => say(WORDS[sec], true));
