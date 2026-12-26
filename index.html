@@ -8,19 +8,20 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="HIIT Coach">
-<meta name="theme-color" content="#060809">
+<meta name="theme-color" content="#F3F3F5">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="claude:search" content="A voice-guided HIIT interval coach with a different THENX video workout each day, that runs 45 seconds of work and 15 seconds of rest through bodyweight cardio routines. A wireframe human figure on a black stage demonstrates each move while a spoken coach announces what is up next and counts down the last five seconds. Pick a routine, set 10 to 30 minutes and press start; also called an interval timer or workout timer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#060809;--panel:#0b0e11;--ink:#f2f2f2;--mute:#8a8e9a;--line:#1d2228;--work:#e39f4f;--rest:#5ed29c}
+:root{color-scheme:light dark;--bg:#F3F3F5;--card:#FFFFFF;--ink:#111111;--mute:#6E6E76;--line:#E4E4EA;--work:#7B6BE0;--workt:#9C8CF0;--rest:#8A6D00;--restt:#F2D46B;--pill:#111111;--pillink:#FFFFFF;--soft:#E9E9EE}
+@media (prefers-color-scheme:dark){:root{--bg:#141416;--card:#1E1E21;--ink:#F2F2F2;--mute:#9A9AA3;--line:#2C2C31;--work:#B4A8F5;--workt:#B4A8F5;--rest:#F2D46B;--restt:#F2D46B;--pill:#F2F2F2;--pillink:#111111;--soft:#2A2A2E}}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;border:0;cursor:pointer}
-button:focus-visible{outline:2px solid var(--rest);outline-offset:2px}
+button:focus-visible{outline:2px solid var(--work);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -28,17 +29,17 @@ button:focus-visible{outline:2px solid var(--rest);outline-offset:2px}
 <style>
 .app{min-height:100dvh;display:grid;grid-template-rows:auto minmax(260px,1fr) auto;max-width:720px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 2px 0}.tr{display:flex;align-items:center;gap:4px}
-.icon{width:44px;height:44px;margin-right:-10px;background:none;color:var(--rest);display:grid;place-items:center}.icon[aria-pressed=false]{color:var(--mute)}.icon .x{display:none}.icon[aria-pressed=false] .x{display:block}.icon[aria-pressed=false] .w{display:none}
-.phase{display:inline-flex;align-items:center;gap:8px;font-weight:500;font-size:14px;color:var(--work);transition:color .4s}.phase::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 12px currentColor}
-.phase.rest{color:var(--rest)}.phase.idle{color:var(--mute)}
-.sets{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
-.stage{position:relative;margin:8px -16px 0;--glow:#e39f4f}.stage::before{content:"";position:absolute;inset:10% 5% 0;background:radial-gradient(closest-side,color-mix(in srgb,var(--glow) 16%,transparent),transparent);transition:background .6s;pointer-events:none}
-body[data-phase=rest] .stage{--glow:#5ed29c}body[data-phase=idle] .stage{--glow:#8a8e9a}
+.icon{width:44px;height:44px;margin-right:-4px;background:var(--card);border-radius:22px;color:var(--ink);display:grid;place-items:center}.icon[aria-pressed=false]{color:var(--mute)}.icon .x{display:none}.icon[aria-pressed=false] .x{display:block}.icon[aria-pressed=false] .w{display:none}
+.phase{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;color:var(--ink);background:var(--card);padding:8px 14px 8px 12px;border-radius:20px;transition:color .4s}.phase::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--workt)}.phase.rest::before{background:var(--restt)}.phase.idle::before{background:var(--line)}
+.phase.idle{color:var(--mute)}
+.sets{font-size:14px;font-weight:600;color:var(--ink);background:var(--card);padding:8px 14px;border-radius:20px;font-variant-numeric:tabular-nums}.sets:empty{display:none}
+.stage{position:relative;margin:12px 0 0;background:var(--card);border-radius:32px;overflow:hidden;--glow:var(--workt)}.stage::before{content:"";position:absolute;left:50%;top:46%;width:min(70%,380px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:color-mix(in srgb,var(--glow) 22%,transparent);transition:background .6s;pointer-events:none}
+body[data-phase=rest] .stage{--glow:var(--restt)}body[data-phase=idle] .stage{--glow:var(--line)}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
-.hud{position:absolute;left:16px;right:16px;bottom:8px;pointer-events:none}
-.name{font-weight:600;font-size:clamp(32px,9vw,50px);line-height:1.05;letter-spacing:-.025em;margin:0}
+.hud{position:absolute;left:20px;right:20px;bottom:18px;pointer-events:none}
+.name{font-weight:700;font-size:clamp(32px,9vw,50px);line-height:1.05;letter-spacing:-.025em;margin:0}
 .next{color:var(--mute);font-size:16px;margin:6px 0 0}
-.clock{position:absolute;right:14px;top:0;font-weight:200;font-size:clamp(56px,18vw,104px);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.05em;transition:color .4s}
+.clock{position:absolute;right:20px;top:14px;font-weight:700;font-size:clamp(56px,18vw,104px);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.05em;transition:color .4s}
 .clock.go{color:var(--work)}.clock.ten{color:var(--rest)}
 </style>
 <main class="app">
@@ -50,22 +51,22 @@ body[data-phase=rest] .stage{--glow:#5ed29c}body[data-phase=idle] .stage{--glow:
     <div class="hud"><h1 class="name" id="name">HIIT</h1><p class="next" id="next">45s on, 15s rest</p></div>
   </section>
   <style>
-  .bar{display:flex;gap:4px;height:3px;margin:14px 2px 16px}
-  .bar i{flex:1;border-radius:2px;background:#ffffff1a;transition:background .4s}
-  .bar i.d{background:var(--work)}.bar i.c{background:var(--ink);box-shadow:0 0 8px #fff6}
+  .bar{display:flex;gap:4px;height:10px;margin:14px 2px 16px}
+  .bar i{flex:1;border-radius:5px;background:repeating-linear-gradient(-45deg,var(--line) 0 2px,transparent 2px 6px);transition:background .4s}
+  .bar i.d{background:var(--workt)}.bar i.c{background:var(--ink)}
   .ctl{display:grid;gap:12px}
   .row{display:flex;gap:8px;align-items:center}
   .pick{display:flex;align-items:center;gap:4px}.pick b,.dur b{font-weight:600;min-width:4.6em;text-align:center;font-variant-numeric:tabular-nums}
-  #setup{justify-content:space-between;background:#ffffff08;border:1px solid #ffffff0f;border-radius:30px;padding:4px}#setup[hidden]{display:none}
-  .round{background:none!important;border:0!important;color:var(--mute)}
+  #setup{justify-content:space-between;background:var(--card);border-radius:30px;padding:4px}#setup[hidden]{display:none}
+  .round{background:var(--soft)!important;border:0!important;color:var(--ink)}
   .round:disabled{opacity:.35}
-  .pv{position:absolute;left:16px;top:6px;width:min(31%,150px);border-radius:16px;overflow:hidden;border:1px solid #ffffff1a;background:#000;text-decoration:none;color:var(--ink);box-shadow:0 12px 32px -12px #000}
-  .pv img{display:block;width:100%;height:auto}.pv span{position:absolute;left:8px;bottom:8px;font-size:13px;font-weight:500;background:#0008;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:2px 10px;border-radius:12px}.pv.bare{width:auto;border:0;background:none}.pv.bare span{position:static;display:inline-block;color:var(--rest);background:none;padding:10px 0;font-size:15px}.pv img[hidden]{display:none}
+  .pv{position:absolute;left:14px;top:14px;width:min(31%,150px);border-radius:20px;overflow:hidden;border:0;background:var(--soft);text-decoration:none;color:var(--ink)}
+  .pv img{display:block;width:100%;height:auto}.pv span{position:absolute;left:8px;bottom:8px;font-size:13px;font-weight:500;background:#0008;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:2px 10px;border-radius:12px}.pv.bare{width:auto;border:0;background:none}.pv.bare span{position:static;display:inline-block;color:var(--work);background:none;padding:10px 0;font-size:15px}.pv img[hidden]{display:none}
     .dur{display:flex;align-items:center;gap:4px}
-  .round{width:44px;height:44px;border-radius:22px;background:var(--panel);border:1px solid var(--line);font-size:20px;line-height:1}
-  .main{flex:1;min-height:62px;border-radius:31px;background:linear-gradient(180deg,#fff,#dcdcdc);color:#060809;font-weight:600;font-size:17px;letter-spacing:.01em;box-shadow:0 12px 30px -14px #fff8;transition:transform .15s,background .3s}.main:active{transform:scale(.98)}
-  .main.pause{background:linear-gradient(180deg,#efb36a,#e39f4f);box-shadow:0 12px 30px -12px #e39f4f99}
-  .side{width:56px;height:56px;border-radius:28px;background:#ffffff0a;border:1px solid #ffffff12;color:var(--ink);display:grid;place-items:center;transition:opacity .3s}
+  .round{width:44px;height:44px;border-radius:22px;background:var(--soft);border:0;font-size:20px;line-height:1}
+  .main{flex:1;min-height:62px;border-radius:31px;background:var(--pill);color:var(--pillink);font-weight:600;font-size:17px;letter-spacing:.01em;transition:transform .15s,background .3s}.main:active{transform:scale(.98)}
+  .main.pause{background:var(--workt);color:#111111}
+  .side{width:62px;height:62px;border-radius:31px;background:var(--card);border:0;color:var(--ink);display:grid;place-items:center;transition:opacity .3s}
   .side:disabled{opacity:0;pointer-events:none}
   </style>
   <div>
@@ -291,17 +292,18 @@ function paint() {
 // ── wireframe figure (three.js, in the GAUSS sensor-tour style) ──────────
 const cv = $("cv"), renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setClearColor(0x000000, 0);
-const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0x060809, 4.5, 9);
+const DARK = matchMedia('(prefers-color-scheme: dark)').matches, INKC = DARK ? 0xf2f2f2 : 0x111111, JOINT = DARK ? 0xb4a8f5 : 0x7b6be0;
+const scene = new THREE.Scene(); scene.fog = new THREE.Fog(DARK ? 0x1e1e21 : 0xffffff, 4.5, 9);
 const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
-const mat = (o, c = 0xffffff) => new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false });
-const bodyMat = mat(0.8), jointMat = mat(0.9, 0xe39f4f);
+const mat = (o, c = INKC) => new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false });
+const bodyMat = mat(0.8), jointMat = mat(0.9, JOINT);
 const limbGeo = new THREE.EdgesGeometry(new THREE.CylinderGeometry(1, 1, 1, 6, 1, true));
 const headGeo = new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(1, 1));
-const grid = new THREE.GridHelper(8, 32, 0xffffff, 0xffffff); grid.material.transparent = true; grid.material.opacity = 0.07; scene.add(grid);
+const grid = new THREE.GridHelper(8, 32, INKC, INKC); grid.material.transparent = true; grid.material.opacity = 0.07; scene.add(grid);
 const fig = new THREE.Group(); scene.add(fig);
 const limbs = Array.from({ length: 13 }, () => { const l = new THREE.LineSegments(limbGeo, bodyMat); fig.add(l); return l; });
 const head = new THREE.LineSegments(headGeo, bodyMat); fig.add(head);
-const dotGeo = new THREE.SphereGeometry(0.026, 8, 8), dots = Array.from({ length: 13 }, () => { const m = new THREE.Mesh(dotGeo, new THREE.MeshBasicMaterial({ color: 0xe39f4f, transparent: true })); fig.add(m); return m; });
+const dotGeo = new THREE.SphereGeometry(0.026, 8, 8), dots = Array.from({ length: 13 }, () => { const m = new THREE.Mesh(dotGeo, new THREE.MeshBasicMaterial({ color: JOINT, transparent: true })); fig.add(m); return m; });
 const UP = new THREE.Vector3(0, 1, 0), va = new THREE.Vector3(), vb = new THREE.Vector3();
 function place(P) {
   const { bones, joints, head: hd } = pose(P);
