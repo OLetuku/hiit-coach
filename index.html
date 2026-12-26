@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HIIT Coach</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HIIT Coach">
+<meta name="theme-color" content="#060809">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="claude:search" content="A voice-guided HIIT interval coach with a different THENX video workout each day, that runs 45 seconds of work and 15 seconds of rest through bodyweight cardio routines. A wireframe human figure on a black stage demonstrates each move while a spoken coach announces what is up next and counts down the last ten seconds. Pick a routine, set 10 to 30 minutes and press start; also called an interval timer or workout timer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#060809;--panel:#0b0e11;--ink:#f2f2f2;--mute:#8a8e9a;--line:#1d2228;--work:#e39f4f;--rest:#5ed29c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--rest);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{min-height:100dvh;display:grid;grid-template-rows:auto minmax(260px,1fr) auto;max-width:720px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 2px 0}.tr{display:flex;align-items:center;gap:4px}
+.icon{width:44px;height:44px;margin-right:-10px;background:none;color:var(--rest);display:grid;place-items:center}.icon[aria-pressed=false]{color:var(--mute)}.icon .x{display:none}.icon[aria-pressed=false] .x{display:block}.icon[aria-pressed=false] .w{display:none}
+.phase{font-weight:600;font-size:15px;color:var(--work)}
+.phase.rest{color:var(--rest)}.phase.idle{color:var(--mute)}
+.sets{font-size:15px;color:var(--mute);font-variant-numeric:tabular-nums}
+.stage{position:relative;margin:8px -16px 0}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;left:16px;right:16px;bottom:8px;pointer-events:none}
+.name{font-weight:800;font-size:clamp(32px,9vw,52px);line-height:1.05;margin:0}
+.next{color:var(--mute);font-size:16px;margin:4px 0 0}
+.clock{position:absolute;right:16px;top:8px;font-weight:800;font-size:clamp(48px,15vw,88px);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.clock.go{color:var(--work)}.clock.ten{color:var(--rest)}
+</style>
+<main class="app">
+  <div class="top"><span class="phase idle" id="phase">Ready</span><span class="tr"><span class="sets" id="sets"></span><button class="icon" id="voice" aria-pressed="true" aria-label="Voice coach on"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg></button></span></div>
+  <section class="stage" aria-label="Exercise demonstration">
+    <canvas id="cv" role="img" aria-label="Wireframe figure showing the exercise"></canvas>
+    <a class="pv" id="pv" target="_blank" rel="noopener"><img id="pvimg" alt="Photo preview of the move" width="480" height="360"><span id="pvl">Preview</span></a>
+    <div class="clock" id="clock" aria-live="off">20:00</div>
+    <div class="hud"><h1 class="name" id="name">HIIT</h1><p class="next" id="next">45s on, 15s rest</p></div>
+  </section>
+  <style>
+  .bar{display:flex;gap:3px;height:4px;margin:12px 0 12px}
+  .bar i{flex:1;border-radius:3px;background:#ffffff22}
+  .bar i.d{background:var(--work)}.bar i.c{background:var(--ink)}
+  .ctl{display:grid;gap:12px}
+  .row{display:flex;gap:8px;align-items:center}
+  .pick{display:flex;align-items:center;gap:4px}.pick b,.dur b{font-weight:600;min-width:4.6em;text-align:center;font-variant-numeric:tabular-nums}
+  #setup{justify-content:space-between}#setup[hidden]{display:none}
+  .round{background:none!important;border:0!important;color:var(--mute)}
+  .round:disabled{opacity:.35}
+  .pv{position:absolute;left:16px;top:8px;width:min(40%,190px);border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#000;text-decoration:none;color:var(--ink)}
+  .pv img{display:block;width:100%;height:auto}.pv span{position:absolute;left:8px;bottom:6px;font-size:13px;font-weight:600;background:#000a;padding:1px 8px;border-radius:10px}.pv.bare{width:auto;border:0;background:none}.pv.bare span{position:static;display:inline-block;color:var(--rest);background:none;padding:10px 0;font-size:15px}.pv img[hidden]{display:none}
+    .dur{display:flex;align-items:center;gap:4px}
+  .round{width:44px;height:44px;border-radius:22px;background:var(--panel);border:1px solid var(--line);font-size:20px;line-height:1}
+  .main{flex:1;min-height:56px;border-radius:28px;background:var(--ink);color:var(--bg);font-weight:800;font-size:18px}
+  .main.pause{background:var(--work)}
+  .side{width:64px;height:56px;background:none;color:var(--mute);font-weight:600;font-size:15px}
+  .side:disabled{opacity:0;pointer-events:none}
+  </style>
+  <div>
+    <div class="bar" id="bar" aria-hidden="true"></div>
+    <div class="ctl">
+      <div class="row" id="setup">
+        <div class="pick" role="group" aria-label="Workout"><button class="round" id="prev" aria-label="Previous workout">&lsaquo;</button><b id="rname">Today</b><button class="round" id="nextR" aria-label="Next workout">&rsaquo;</button></div>
+        <div class="dur" role="group" aria-label="Workout length"><button class="round" id="less" aria-label="5 minutes less">&minus;</button><b id="mins">20 min</b><button class="round" id="more" aria-label="5 minutes more">+</button></div>
+      </div>
+      <div class="row">
+        <button class="side" id="back" disabled aria-label="Restart this move">Back</button>
+        <button class="main" id="go">Start</button>
+        <button class="side" id="skip" disabled aria-label="Skip to next">Skip</button>
+      </div>
+    </div>
+  </div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const POSES = {
+  jacks:      { a: { arms: [[0, 8, 5], [0, 8, 5]], legs: [[0, 3, 0], [0, 3, 0]] }, b: { lift: 0.08, arms: [[0, 165, 5], [0, 165, 5]], legs: [[0, 22, 0], [0, 22, 0]] } },
+  buttKicks:  { a: { p: 8, arms: [[45, 8, 90], [-30, 8, 90]], legs: [[-15, 4, 140], [5, 4, 5]] }, b: { p: 8, arms: [[-30, 8, 90], [45, 8, 90]], legs: [[5, 4, 5], [-15, 4, 140]] } },
+  highKnees:  { a: { p: 4, arms: [[-30, 8, 90], [60, 8, 90]], legs: [[95, 4, 95], [0, 4, 5]] }, b: { p: 4, arms: [[60, 8, 90], [-30, 8, 90]], legs: [[0, 4, 5], [95, 4, 95]] } },
+  squatTaps:  { a: { p: 38, arms: [[70, 10, 10], [20, 10, 10]], legs: [[100, 12, 115], [100, 12, 115]] }, b: { arms: [[10, 8, 10], [10, 8, 10]], legs: [[0, 4, 0], [0, 4, 0]] } },
+  switchLunge:{ a: { p: 2, arms: [[-25, 10, 70], [50, 10, 70]], legs: [[80, 4, 90], [-25, 4, 105]] }, b: { p: 2, arms: [[50, 10, 70], [-25, 10, 70]], legs: [[-25, 4, 105], [80, 4, 90]] } },
+  lunges:     { a: { arms: [[5, 12, 20], [5, 12, 20]], legs: [[0, 4, 0], [0, 4, 0]] }, b: { p: 2, arms: [[5, 12, 20], [5, 12, 20]], legs: [[80, 4, 90], [-25, 4, 105]] } },
+  burpees:    { a: { p: 88, arms: [[88, 6, 0], [88, 6, 0]], legs: [[0, 4, 0], [0, 4, 0]] }, b: { lift: 0.14, arms: [[170, 8, 5], [170, 8, 5]], legs: [[0, 4, 5], [0, 4, 5]] } },
+  climbers:   { a: { p: 78, arms: [[80, 6, 0], [80, 6, 0]], legs: [[105, 4, 110], [-5, 4, 0]] }, b: { p: 78, arms: [[80, 6, 0], [80, 6, 0]], legs: [[-5, 4, 0], [105, 4, 110]] } },
+  plankJacks: { a: { p: 84, arms: [[86, 6, 0], [86, 6, 0]], legs: [[0, 2, 0], [0, 2, 0]] }, b: { p: 84, arms: [[86, 6, 0], [86, 6, 0]], legs: [[0, 22, 0], [0, 22, 0]] } },
+  highLowPlank:{ a: { p: 84, arms: [[86, 6, 0], [86, 6, 0]], legs: [[0, 4, 0], [0, 4, 0]] }, b: { p: 92, arms: [[35, 6, 95], [35, 6, 95]], legs: [[0, 4, 0], [0, 4, 0]] } },
+  plank:      { a: { p: 92, arms: [[35, 6, 95], [35, 6, 95]], legs: [[0, 4, 0], [0, 4, 0]] }, b: { p: 94, arms: [[35, 6, 95], [35, 6, 95]], legs: [[0, 4, 0], [0, 4, 0]] } },
+  plankSide:  { a: { p: 92, r: 22, arms: [[35, 6, 95], [35, 6, 95]], legs: [[0, 4, 0], [0, 4, 0]] }, b: { p: 92, r: -22, arms: [[35, 6, 95], [35, 6, 95]], legs: [[0, 4, 0], [0, 4, 0]] } },
+  plankToe:   { a: { p: 84, arms: [[86, 6, 0], [86, 6, 0]], legs: [[0, 40, 0], [0, 4, 0]] }, b: { p: 84, arms: [[86, 6, 0], [86, 6, 0]], legs: [[0, 4, 0], [0, 40, 0]] } },
+  jumpSquats: { a: { x: -0.28, p: 36, arms: [[75, 8, 40], [75, 8, 40]], legs: [[95, 14, 110], [95, 14, 110]] }, b: { x: 0.28, p: 36, arms: [[75, 8, 40], [75, 8, 40]], legs: [[95, 14, 110], [95, 14, 110]] } },
+  bicycles:   { a: { p: -62, t: 28, arms: [[150, 50, 140], [150, 50, 140]], legs: [[120, 4, 100], [50, 4, 5]] }, b: { p: -62, t: -28, arms: [[150, 50, 140], [150, 50, 140]], legs: [[50, 4, 5], [120, 4, 100]] } },
+  inOuts:     { a: { p: -40, arms: [[-45, 10, 10], [-45, 10, 10]], legs: [[115, 6, 120], [115, 6, 120]] }, b: { p: -58, arms: [[-45, 10, 10], [-45, 10, 10]], legs: [[60, 6, 5], [60, 6, 5]] } },
+  twists:     { a: { p: -42, t: 42, arms: [[60, 20, 60], [60, 20, 60]], legs: [[75, 8, 70], [75, 8, 70]] }, b: { p: -42, t: -42, arms: [[60, 20, 60], [60, 20, 60]], legs: [[75, 8, 70], [75, 8, 70]] } },
+};
+const NAMES = { jacks: "Jumping jacks", buttKicks: "Butt kicks", highKnees: "High knee taps", squatTaps: "Squat taps", switchLunge: "Switching lunges", lunges: "Lunges", burpees: "Burpees", climbers: "Mountain climbers", plankJacks: "Plank jacks", highLowPlank: "High to low plank", plank: "Plank", plankSide: "Plank side to side", plankToe: "Plank toe taps", jumpSquats: "Side jump squats", bicycles: "Bicycles", inOuts: "In and outs", twists: "Russian twists" };
+// Workouts from the THENX follow-along videos: [pose, second where the move starts in the video, name if not the pose's].
+const R = (name, v, moves) => ({ name, v, moves });
+const ROUTINES = [
+  R("Treadmill swap", "FwWf1KLM3ro", [["buttKicks", 54], ["squatTaps", 107], ["highKnees", 169], ["switchLunge", 226], ["burpees", 288], ["climbers", 295], ["plankJacks", 345], ["bicycles", 434], ["inOuts", 523]]),
+  R("Treadmill 10", "edIK5SZYMZo", [["highKnees", 153], ["climbers", 208], ["burpees", 264], ["plankSide", 325, "Side plank raises"], ["twists", 391], ["switchLunge", 446], ["jacks", 568], ["inOuts", 628], ["jumpSquats", 687]]),
+  R("Every day 10", "olOGiudo0hI", [["jacks", 74], ["switchLunge", 187], ["inOuts", 241], ["buttKicks", 255], ["squatTaps", 317], ["burpees", 370], ["climbers", 490], ["plankSide", 539], ["bicycles", 588]]),
+  R("Shredded 8", "Q2XfkJ4aI7E", [["burpees", 78], ["squatTaps", 138], ["climbers", 191], ["burpees", 259], ["inOuts", 322], ["bicycles", 370], ["burpees", 427], ["highKnees", 484]]),
+  R("Treadmill 8", "niGPM1I2-X4", [["jacks", 60], ["climbers", 117], ["burpees", 182], ["highLowPlank", 250], ["switchLunge", 315], ["highKnees", 369], ["inOuts", 428], ["squatTaps", 492]]),
+  R("Brandon's 10", "WlXkfvxDEKY", [["highKnees", 64], ["climbers", 121], ["burpees", 190], ["plankSide", 244, "Side plank raises"], ["twists", 312], ["switchLunge", 377], ["inOuts", 443], ["jumpSquats", 450], ["jacks", 512]]),
+  R("Summer shred", "GWOTOJZuxGE", [["burpees", 131, "Burpee broad jumps"], ["plankSide", 140], ["inOuts", 150, "Side leg raises"], ["twists", 152], ["climbers", 336], ["bicycles", 588]]),
+  R("Fat burn 10", "UheajlsZ72E", [["buttKicks", 84], ["burpees", 136], ["jacks", 197], ["switchLunge", 255], ["squatTaps", 322], ["climbers", 376], ["bicycles", 615]]),
+  R("Full body 20", "79cx5vmf3Qg", [["burpees", 46], ["highKnees", 111], ["climbers", 173], ["lunges", 232], ["bicycles", 292], ["burpees", 355], ["jacks", 412], ["plankToe", 471], ["squatTaps", 536, "Squats"], ["inOuts", 591, "Flutter kicks"], ["burpees", 655], ["buttKicks", 713], ["inOuts", 777], ["lunges", 834], ["twists", 897], ["burpees", 951], ["squatTaps", 1020, "Squats"], ["plankSide", 1074], ["lunges", 1132], ["inOuts", 1194]]),
+  R("Fat burn 20", "Eq4qBpBa07I", [["inOuts", 35], ["bicycles", 87], ["jacks", 148], ["plank", 207], ["jumpSquats", 270], ["burpees", 331], ["twists", 388], ["highKnees", 460], ["plank", 514], ["switchLunge", 580], ["inOuts", 696], ["buttKicks", 767], ["plankSide", 817], ["squatTaps", 880], ["bicycles", 1010, "Crunch punches"], ["lunges", 1056], ["climbers", 1118], ["plankToe", 1180]]),
+  R("Full body lose", "5KXZ9I2z1m4", [["squatTaps", 61, "Squats"], ["burpees", 119], ["inOuts", 182], ["bicycles", 237, "Crunches"], ["jumpSquats", 302], ["highLowPlank", 358, "Side push-ups"], ["buttKicks", 476], ["inOuts", 540], ["switchLunge", 602], ["plank", 662], ["bicycles", 779], ["plankSide", 840], ["burpees", 906], ["plankToe", 962], ["lunges", 1017], ["twists", 1081], ["highKnees", 1200]]),
+  R("Cardio 20", "fqCeYdMCnFs", [["jacks", 53], ["lunges", 109, "Squat lunges"], ["burpees", 177], ["highKnees", 293], ["inOuts", 352], ["plank", 413], ["bicycles", 480], ["highLowPlank", 536], ["climbers", 596]]),
+  R("Burn fat fast", "GT6LcZA5kiA", [["climbers", 89], ["plankSide", 145], ["inOuts", 209], ["highLowPlank", 270], ["bicycles", 326], ["burpees", 389], ["switchLunge", 444], ["jumpSquats", 505], ["highKnees", 564], ["jacks", 624]]),
+  R("Fat burn 12", "EhY6cGS7F-c", [["inOuts", 62], ["plank", 181], ["jacks", 248], ["burpees", 304], ["bicycles", 366], ["plankSide", 424], ["highKnees", 485], ["climbers", 556], ["twists", 616], ["plankToe", 671], ["buttKicks", 734]]),
+  R("Holiday burn", "n-uWOo5XPLs", [["burpees", 76], ["highKnees", 144], ["jumpSquats", 203], ["burpees", 266], ["inOuts", 323], ["bicycles", 380], ["highLowPlank", 443], ["climbers", 499], ["lunges", 563], ["jacks", 624]]),
+  R("Lose weight", "R9SLmjL0GCM", [["burpees", 98], ["bicycles", 156, "Crunches"], ["lunges", 214], ["highKnees", 275], ["inOuts", 336], ["climbers", 454], ["jacks", 517]]),
+  R("Full body 15", "wv9weDQqaiI", [["jacks", 51], ["inOuts", 155, "Leg raises"], ["plank", 216], ["burpees", 519], ["squatTaps", 579, "Squats"], ["lunges", 636], ["switchLunge", 696], ["bicycles", 763, "Crunches"], ["bicycles", 826]]),
+];
+const nm = (x) => x[2] || NAMES[x[0]];
+const yt = (r, x) => "https://www.youtube.com/watch?v=" + r.v + "&t=" + x[1] + "s";
+// Lengths in metres-ish.
+const LEN = { torso: 0.56, head: 0.12, neck: 0.08, sh: 0.19, hip: 0.1, ua: 0.3, fa: 0.28, th: 0.45, sn: 0.45 };
+const rad = (d) => (d * Math.PI) / 180;
+const lerp = (a, b, k) => a + (b - a) * k;
+function mix(A, B, k) {
+  const o = {}; for (const key of ["p", "r", "t", "x", "lift"]) o[key] = lerp(A[key] || 0, B[key] || 0, k);
+  for (const g of ["arms", "legs"]) o[g] = A[g].map((s, i) => s.map((v, j) => lerp(v, B[g][i][j], k)));
+  return o;
+}
+// Rotation helpers on [x, y, z]. Character faces +z, left is +x.
+const rotX = ([x, y, z], a) => [x, y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)];
+const rotY = ([x, y, z], a) => [x * Math.cos(a) + z * Math.sin(a), y, -x * Math.sin(a) + z * Math.cos(a)];
+const rotZ = ([x, y, z], a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a), z];
+const add = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s];
+// Limb direction in the body frame: hang down, swing out by abd, swing forward by flex.
+const limbDir = (side, flex, abd) => [side * Math.sin(rad(abd)), -Math.cos(rad(abd)) * Math.cos(rad(flex)), Math.cos(rad(abd)) * Math.sin(rad(flex))];
+
+// Returns { joints, bones: [[from, to, radius]], head: [center, r] } in world space, feet on y = 0.
+function pose(P) {
+  const body = (v, twist = 0) => rotZ(rotX(rotY(v, rad(twist)), rad(P.p)), rad(P.r)); // body frame -> world
+  const upper = (v) => body(v, P.t);
+  const hipC = [0, 0, 0], neck = upper([0, LEN.torso, 0]), up = upper([0, 1, 0]);
+  const J = { hipC, neck, head: add(neck, up, LEN.neck + LEN.head) };
+  const bones = [[hipC, neck, 0.11]];
+  for (const [i, s] of [[0, 1], [1, -1]]) {
+    const [fl, ab, bd] = P.arms[i];
+    const sh = upper([s * LEN.sh, LEN.torso - 0.04, 0]);
+    const el = add(sh, upper(limbDir(s, fl, ab)), LEN.ua);
+    const wr = add(el, upper(limbDir(s, fl + bd, ab)), LEN.fa);
+    const [lf, lb, kn] = P.legs[i];
+    const hp = body([s * LEN.hip, 0, 0]);
+    const kp = add(hp, body(limbDir(s, lf, lb)), LEN.th);
+    const an = add(kp, body(limbDir(s, lf - kn, lb)), LEN.sn);
+    bones.push([neck, sh, 0.05], [sh, el, 0.055], [el, wr, 0.045], [hipC, hp, 0.08], [hp, kp, 0.075], [kp, an, 0.06]);
+    Object.assign(J, { ["sh" + i]: sh, ["el" + i]: el, ["wr" + i]: wr, ["hp" + i]: hp, ["kn" + i]: kp, ["an" + i]: an });
+  }
+  let minY = Infinity; for (const k in J) minY = Math.min(minY, J[k][1] - (k === "head" ? LEN.head : 0.03));
+  const shift = [P.x || 0, -minY + (P.lift || 0), 0];
+  for (const k in J) J[k] = add(J[k], shift);
+  for (const b of bones) { b[0] = add(b[0], shift); b[1] = add(b[1], shift); }
+  return { joints: J, bones, head: [J.head, LEN.head] };
+}
+// ── timing ──────────────────────────────────────────────────────────────
+const WORK = 45, REST = 15, READY = 10;
+const TEMPO = { jacks: 1.5, buttKicks: 1.8, highKnees: 1.8, squatTaps: 0.8, switchLunge: 0.9, lunges: 0.6, burpees: 0.45, climbers: 1.8, plankJacks: 1.1, highLowPlank: 0.4, plank: 0.25, plankSide: 0.6, plankToe: 0.9, jumpSquats: 0.7, bicycles: 1.1, inOuts: 0.9, twists: 0.9 };
+const $ = (i) => document.getElementById(i);
+let store = {}; try { store = JSON.parse(localStorage.getItem("hiit") || "{}"); } catch (e) {}
+const DAY = () => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+const daily = () => (DAY() * 7 + 3) % ROUTINES.length;
+const GIF = {"Mountain climbers":"Mountain_Climbers","Switching lunges":"Scissors_Jump","High to low plank":"Plank","Plank side to side":"Plank","Side jump squats":"Freehand_Jump_Squat","Jumping jacks":"Star_Jump","Butt kicks":"Single_Leg_Butt_Kick","High knee taps":"Fast_Skipping","Squat taps":"Bodyweight_Squat","Squats":"Bodyweight_Squat","Switch lunges":"Scissors_Jump","Lunges":"Bodyweight_Walking_Lunge","Squat lunges":"Bodyweight_Walking_Lunge","Climbers":"Mountain_Climbers","High-low plank":"Plank","Plank":"Plank","Plank sways":"Plank","Plank toe taps":"Plank","Side plank raises":"Push_Up_to_Side_Plank","Jump squats":"Freehand_Jump_Squat","Bicycles":"Air_Bike","In and outs":"Seated_Leg_Tucks","Russian twists":"Russian_Twist","Flutter kicks":"Flutter_Kicks","Leg raises":"Flat_Bench_Lying_Leg_Raise","Side leg raises":"Side_Leg_Raises","Crunches":"Crunches","Crunch punches":"Crunches","Side push-ups":"Pushups"};
+const qw = parseInt(new URLSearchParams(location.search).get("w"), 10);
+const S = { routine: qw >= 0 && qw < ROUTINES.length ? qw : store.pick && store.pick.d === DAY() ? store.pick.i : daily(), mins: store.mins ?? 20, start: 0, paused: 0, voice: store.voice ?? true, said: {} };
+const save = () => { try { localStorage.setItem("hiit", JSON.stringify({ pick: { d: DAY(), i: S.routine }, mins: S.mins, voice: S.voice })); } catch (e) {} };
+
+// Segments: get ready, then the routine's cycle on repeat, 45s on and 15s rest, until the minutes are filled.
+function plan() {
+  const moves = ROUTINES[S.routine].moves, segs = [{ k: "ready", d: READY, m: moves[0] }];
+  for (let i = 0; i < S.mins; i++) {
+    segs.push({ k: "work", d: WORK, m: moves[i % moves.length], n: i });
+    if (i < S.mins - 1) segs.push({ k: "rest", d: REST, m: moves[(i + 1) % moves.length] });
+  }
+  let t = 0; for (const g of segs) { g.a = t; t += g.d * 1000; g.b = t; }
+  return segs;
+}
+let SEGS = plan();
+const total = () => SEGS[SEGS.length - 1].b;
+function status(now) {
+  if (!S.start) return { mode: "idle" };
+  const el = (S.paused || now) - S.start;
+  if (el >= total()) return { mode: "done" };
+  const i = SEGS.findIndex((g) => el < g.b), g = SEGS[i];
+  return { mode: S.paused ? "paused" : "run", g, i, el, left: g.b - el, into: el - g.a };
+}
+const fmt = (ms) => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+
+// ── voice ───────────────────────────────────────────────────────────────
+const synth = window.speechSynthesis;
+const WORDS = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+function say(text, cut) {
+  if (!S.voice || !synth) return;
+  try { if (cut) synth.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 1.05; synth.speak(u); } catch (e) {}
+}
+// Speak each cue once per segment: what's next when rest starts, then 10 to 1, then the move as it starts.
+function cues(st) {
+  if (st.mode !== "run") return;
+  const { g, i, left, into } = st, sec = Math.ceil(left / 1000), key = (c) => i + ":" + c, once = (c, f) => { if (!S.said[key(c)]) { S.said[key(c)] = 1; f(); } };
+  if (g.k === "rest") once("next", () => into < 2000 && say("Rest. Up next, " + nm(g.m) + ".", true));
+  if (g.k === "ready") once("first", () => into < 2000 && say("First up, " + nm(g.m) + ".", true));
+  if (g.k !== "work" && sec <= (g.k === "ready" ? 6 : 10) && sec >= 1) once("n" + sec, () => say(WORDS[sec], true));
+  if (g.k === "work") {
+    once("go", () => into < 1500 && say("Go. " + nm(g.m) + "!", true));
+    if (sec <= 3 && sec >= 1) once("w" + sec, () => say(WORDS[sec], true));
+  }
+}
+
+// ── controls ────────────────────────────────────────────────────────────
+const step = (d) => { if (S.start && status(Date.now()).mode !== "done") return; S.start = 0; S.routine = (S.routine + d + ROUTINES.length) % ROUTINES.length; SEGS = plan(); save(); paint(); };
+$("prev").onclick = () => step(-1); $("nextR").onclick = () => step(1);
+$("less").onclick = () => { if (S.start) return; S.mins = Math.max(10, S.mins - 5); SEGS = plan(); save(); paint(); };
+$("more").onclick = () => { if (S.start) return; S.mins = Math.min(60, S.mins + 5); SEGS = plan(); save(); paint(); };
+$("voice").onclick = () => { S.voice = !S.voice; if (!S.voice && synth) synth.cancel(); else say("Voice on.", true); save(); paint(); };
+let lock = null;
+async function wake(on) { try { if (on && !lock && navigator.wakeLock) lock = await navigator.wakeLock.request("screen"); if (!on && lock) { lock.release(); lock = null; } } catch (e) {} }
+$("go").onclick = () => {
+  const now = Date.now(), st = status(now);
+  if (st.mode === "idle" || st.mode === "done") { SEGS = plan(); S.start = now; S.paused = 0; S.said = {}; say("Let's go.", true); wake(true); }
+  else if (st.mode === "run") { S.paused = now; if (synth) synth.cancel(); say("Paused.", true); wake(false); }
+  else { S.start += now - S.paused; S.paused = 0; say("Back to it.", true); wake(true); }
+  paint();
+};
+// The right button skips while running and restarts the whole workout while paused.
+$("skip").onclick = () => { const st = status(Date.now()); if (st.mode === "paused") return endIt(); if (st.mode === "run") { S.start -= st.left; paint(); } };
+const endIt = () => { S.start = 0; S.paused = 0; if (synth) synth.cancel(); wake(false); paint(); };
+// Back: restart this move, or the last one if this one only just began or it's a rest.
+$("back").onclick = () => {
+  const now = Date.now(), st = status(now); if (st.mode !== "run" && st.mode !== "paused") return;
+  const base = S.paused || now, prev = SEGS.slice(0, st.i).filter((x) => x.k === "work").pop();
+  const to = st.g.k === "work" && (st.into > 3000 || !prev) ? st.g : prev || st.g;
+  S.start = base - to.a; for (const k in S.said) if (+k.split(":")[0] >= SEGS.indexOf(to)) delete S.said[k];
+  if (synth) synth.cancel(); paint();
+};
+document.addEventListener("visibilitychange", () => { if (!document.hidden && S.start && !S.paused) wake(true); });
+
+function paint() {
+  const now = Date.now(), st = status(now), r = ROUTINES[S.routine];
+  const lockR = !!S.start && st.mode !== "done";
+  $("prev").disabled = $("nextR").disabled = lockR;
+  $("rname").textContent = S.routine === daily() ? "Today" : "Workout " + (S.routine + 1);
+  $("mins").textContent = S.mins + " min";
+  $("less").disabled = $("more").disabled = !!S.start;
+  $("voice").setAttribute("aria-pressed", S.voice); $("voice").setAttribute("aria-label", S.voice ? "Voice coach on" : "Voice coach off");
+  const [word, cls] = { idle: ["Start", ""], run: ["Pause", "pause"], paused: ["Resume", ""], done: ["Again", ""] }[st.mode];
+  $("go").textContent = word; $("go").className = "main " + cls;
+  const live = st.mode === "run" || st.mode === "paused";
+  $("skip").disabled = !live; $("skip").textContent = st.mode === "paused" ? "Restart" : "Skip"; $("skip").setAttribute("aria-label", st.mode === "paused" ? "Restart workout" : "Skip to next");
+  $("back").disabled = !live || st.g.k === "ready"; $("setup").hidden = live;
+  const works = SEGS.filter((g) => g.k === "work").length;
+  const done = st.mode === "done" ? works : live ? SEGS.slice(0, st.i).filter((g) => g.k === "work").length : 0;
+  const cur = live && st.g.k === "work" ? done : -1;
+  $("bar").innerHTML = Array.from({ length: works }, (_, i) => `<i class="${i < done ? "d" : i === cur ? "c" : ""}"></i>`).join("");
+  $("sets").textContent = live || st.mode === "done" ? Math.min(done + (cur >= 0 ? 1 : 0), works) + " of " + works : r.moves.length + " moves";
+  let phase = "Ready", pc = "idle", name = nm(r.moves[0]), next = "First of " + r.moves.length + " moves · 45s on, 15s rest", clock = S.mins + ":00", cc = "", show = r.moves[0];
+  if (live) {
+    const g = st.g, ahead = SEGS.slice(st.i + 1).find((x) => x.k === "work");
+    name = nm(g.m); show = g.m; clock = fmt(st.left);
+    if (g.k === "work") { phase = "Work"; pc = ""; cc = "go"; next = ahead ? "Up next: " + nm(ahead.m) : "Last one. Finish strong"; }
+    else { phase = g.k === "ready" ? "Get ready" : "Rest · up next"; pc = "rest"; next = "Starts in " + Math.ceil(st.left / 1000) + "s"; if (st.left <= 10000) cc = "ten"; }
+    if (st.mode === "paused") phase = "Paused · " + phase;
+  } else if (st.mode === "done") { phase = "Done"; pc = "rest"; name = "Workout complete"; next = S.mins + " minutes · " + works + " sets"; clock = "0:00"; }
+  const gid = GIF[nm(show)] || GIF[NAMES[show[0]]], pv = $("pv"); pv.href = yt(r, show); $("pvimg").hidden = !gid; pv.classList.toggle("bare", !gid); $("pvl").textContent = gid ? "Preview" : "Watch in video";
+  if (gid) { const src = "gifs/" + gid + ".gif"; if (!$("pvimg").src.endsWith(src)) $("pvimg").src = src; }
+  $("phase").textContent = phase; $("phase").className = "phase " + pc;
+  $("name").textContent = name; $("next").textContent = next;
+  $("clock").textContent = clock; $("clock").className = "clock " + cc;
+  return st;
+}
+
+// ── wireframe figure (three.js, in the GAUSS sensor-tour style) ──────────
+const cv = $("cv"), renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setClearColor(0x000000, 0);
+const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0x060809, 4.5, 9);
+const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
+const mat = (o, c = 0xffffff) => new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false });
+const bodyMat = mat(0.8), jointMat = mat(0.9, 0xe39f4f);
+const limbGeo = new THREE.EdgesGeometry(new THREE.CylinderGeometry(1, 1, 1, 6, 1, true));
+const headGeo = new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(1, 1));
+const grid = new THREE.GridHelper(8, 32, 0xffffff, 0xffffff); grid.material.transparent = true; grid.material.opacity = 0.07; scene.add(grid);
+const fig = new THREE.Group(); scene.add(fig);
+const limbs = Array.from({ length: 13 }, () => { const l = new THREE.LineSegments(limbGeo, bodyMat); fig.add(l); return l; });
+const head = new THREE.LineSegments(headGeo, bodyMat); fig.add(head);
+const dotGeo = new THREE.SphereGeometry(0.035, 8, 8), dots = Array.from({ length: 13 }, () => { const m = new THREE.Mesh(dotGeo, new THREE.MeshBasicMaterial({ color: 0xe39f4f, transparent: true })); fig.add(m); return m; });
+const UP = new THREE.Vector3(0, 1, 0), va = new THREE.Vector3(), vb = new THREE.Vector3();
+function place(P) {
+  const { bones, joints, head: hd } = pose(P);
+  bones.forEach(([a, b, r], i) => {
+    va.set(...a); vb.set(...b); const l = limbs[i], d = vb.clone().sub(va), len = d.length();
+    l.position.copy(va).addScaledVector(d, 0.5); l.quaternion.setFromUnitVectors(UP, d.normalize()); l.scale.set(r, len, r);
+  });
+  head.position.set(...hd[0]); head.scale.setScalar(hd[1]);
+  ["el0", "wr0", "kn0", "an0", "el1", "wr1", "kn1", "an1", "sh0", "sh1", "hp0", "hp1", "hipC"].forEach((k, i) => dots[i].position.set(...joints[k]));
+}
+const ease = (x) => 0.5 - 0.5 * Math.cos(x * Math.PI * 2);
+function resize() { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(cv);
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let last = 0;
+function frame(t) {
+  const st = paint(); cues(st);
+  const r = ROUTINES[S.routine], live = st.mode === "run" || st.mode === "paused";
+  const move = live ? st.g.m[0] : st.mode === "done" ? "jacks" : r.moves[0][0];
+  const working = st.mode === "run" && st.g.k === "work";
+  const hz = (TEMPO[move] || 1) * (working ? 1 : 0.35);
+  if (!S.paused) last += (t - (frame.t || t)) / 1000 * hz; frame.t = t;
+  const k = reduce ? 0 : ease(last % 1);
+  place(mix(Object.assign({ p: 0, r: 0, t: 0, x: 0, lift: 0 }, POSES[move].a), Object.assign({ p: 0, r: 0, t: 0, x: 0, lift: 0 }, POSES[move].b), k));
+  bodyMat.opacity = working ? 0.85 : 0.5;
+  dots.forEach((d) => (d.material.opacity = working ? 1 : 0.4));
+  const yaw = (reduce ? 0.6 : 0.6 + Math.sin(t / 4000) * 0.25), dist = 4.7;
+  camera.position.set(Math.sin(yaw) * dist, 1.5, Math.cos(yaw) * dist); const side = camera.aspect < 1 ? -0.15 : 0; camera.lookAt(Math.cos(yaw) * side, 0.75, -Math.sin(yaw) * side);
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+resize(); requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
