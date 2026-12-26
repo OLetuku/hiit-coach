@@ -128,8 +128,30 @@ const ROUTINES = [
   R("Lose weight", "R9SLmjL0GCM", [["burpees", 98], ["bicycles", 156, "Crunches"], ["lunges", 214], ["highKnees", 275], ["inOuts", 336], ["climbers", 454], ["jacks", 517]]),
   R("Full body 15", "wv9weDQqaiI", [["jacks", 51], ["inOuts", 155, "Leg raises"], ["plank", 216], ["burpees", 519], ["squatTaps", 579, "Squats"], ["lunges", 636], ["switchLunge", 696], ["bicycles", 763, "Crunches"], ["bicycles", 826]]),
 ];
+
+// Full-body mix: every exercise from all the videos, grouped by area. Each day takes one from each group in turn
+// (cardio, legs, upper body, core), so any length covers the whole body and nothing repeats for 27 rounds.
+const AREA = {
+  cardio: ["Jumping jacks", "High knee taps", "Butt kicks", "Burpees", "Burpee broad jumps"],
+  legs: ["Squat taps", "Switching lunges", "Side jump squats", "Lunges", "Squats", "Squat lunges", "Side leg raises"],
+  upper: ["Mountain climbers", "Plank jacks", "High to low plank", "Plank toe taps", "Plank", "Side push-ups"],
+  core: ["Bicycles", "In and outs", "Side plank raises", "Russian twists", "Plank side to side", "Flutter kicks", "Crunch punches", "Crunches", "Leg raises"],
+};
+const SRC = {};
+ROUTINES.forEach((r) => r.moves.forEach((x) => { const n = x[2] || NAMES[x[0]]; if (!SRC[n]) SRC[n] = [x[0], x[1], n, r.v]; }));
+const MIXES = 7, MIXN = 27, MIXC = new Map();
+const rand = (a) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const mixOf = (seed) => {
+  if (MIXC.has(seed)) return MIXC.get(seed);
+  const rnd = rand(seed * 2654435761), q = {};
+  for (const k in AREA) { const a = AREA[k].slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } q[k] = a; }
+  q.cardio.sort((a, b) => (a.startsWith("Burpee") ? 1 : 0) - (b.startsWith("Burpee") ? 1 : 0)); // warm up before burpees
+  const moves = [];
+  while (moves.length < MIXN) for (const k of ["cardio", "legs", "upper", "core"]) if (q[k].length) moves.push(SRC[q[k].shift()]);
+  const r = { name: "Mix", v: "", moves }; MIXC.set(seed, r); return r;
+};
 const nm = (x) => x[2] || NAMES[x[0]];
-const yt = (r, x) => "https://www.youtube.com/watch?v=" + r.v + "&t=" + x[1] + "s";
+const yt = (r, x) => "https://www.youtube.com/watch?v=" + (x[3] || r.v) + "&t=" + x[1] + "s";
 // Lengths in metres-ish.
 const LEN = { torso: 0.56, head: 0.12, neck: 0.08, sh: 0.19, hip: 0.1, ua: 0.3, fa: 0.28, th: 0.45, sn: 0.45 };
 const rad = (d) => (d * Math.PI) / 180;
@@ -178,16 +200,17 @@ const TEMPO = { jacks: 1.5, buttKicks: 1.8, highKnees: 1.8, squatTaps: 0.8, swit
 const $ = (i) => document.getElementById(i);
 let store = {}; try { store = JSON.parse(localStorage.getItem("hiit") || "{}"); } catch (e) {}
 const DAY = () => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
-const daily = () => (DAY() * 7 + 3) % ROUTINES.length;
+const daily = () => 0;
+const ROUTINE = () => mixOf(DAY() * MIXES + S.routine);
 const SKIP_I = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 4 10 8-10 8z"/><path d="M19 5v14"/></svg>`, RST_I = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>`;
 const GIF = {"Mountain climbers":"Mountain_Climbers","Switching lunges":"Scissors_Jump","High to low plank":"Plank","Plank side to side":"Plank","Side jump squats":"Freehand_Jump_Squat","Jumping jacks":"Star_Jump","Butt kicks":"Single_Leg_Butt_Kick","High knee taps":"Fast_Skipping","Squat taps":"Bodyweight_Squat","Squats":"Bodyweight_Squat","Switch lunges":"Scissors_Jump","Lunges":"Bodyweight_Walking_Lunge","Squat lunges":"Bodyweight_Walking_Lunge","Climbers":"Mountain_Climbers","High-low plank":"Plank","Plank":"Plank","Plank sways":"Plank","Plank toe taps":"Plank","Side plank raises":"Push_Up_to_Side_Plank","Jump squats":"Freehand_Jump_Squat","Bicycles":"Air_Bike","In and outs":"Seated_Leg_Tucks","Russian twists":"Russian_Twist","Flutter kicks":"Flutter_Kicks","Leg raises":"Flat_Bench_Lying_Leg_Raise","Side leg raises":"Side_Leg_Raises","Crunches":"Crunches","Crunch punches":"Crunches","Side push-ups":"Pushups"};
 const qw = parseInt(new URLSearchParams(location.search).get("w"), 10);
-const S = { routine: qw >= 0 && qw < ROUTINES.length ? qw : store.pick && store.pick.d === DAY() ? store.pick.i : daily(), mins: store.mins ?? 20, start: 0, paused: 0, voice: store.voice ?? true, said: {} };
+const S = { routine: qw >= 0 && qw < MIXES ? qw : store.pick && store.pick.d === DAY() ? store.pick.i % MIXES : daily(), mins: store.mins ?? 20, start: 0, paused: 0, voice: store.voice ?? true, said: {} };
 const save = () => { try { localStorage.setItem("hiit", JSON.stringify({ pick: { d: DAY(), i: S.routine }, mins: S.mins, voice: S.voice })); } catch (e) {} };
 
 // Segments: get ready, then the routine's cycle on repeat, 45s on and 15s rest, until the minutes are filled.
 function plan() {
-  const moves = ROUTINES[S.routine].moves, segs = [{ k: "ready", d: READY, m: moves[0] }];
+  const moves = ROUTINE().moves, segs = [{ k: "ready", d: READY, m: moves[0] }];
   for (let i = 0; i < S.mins; i++) {
     segs.push({ k: "work", d: WORK, m: moves[i % moves.length], n: i });
     if (i < S.mins - 1) segs.push({ k: "rest", d: REST, m: moves[(i + 1) % moves.length] });
@@ -227,7 +250,7 @@ function cues(st) {
 }
 
 // ── controls ────────────────────────────────────────────────────────────
-const step = (d) => { if (S.start && status(Date.now()).mode !== "done") return; S.start = 0; S.routine = (S.routine + d + ROUTINES.length) % ROUTINES.length; SEGS = plan(); save(); paint(); };
+const step = (d) => { if (S.start && status(Date.now()).mode !== "done") return; S.start = 0; S.routine = (S.routine + d + MIXES) % MIXES; SEGS = plan(); save(); paint(); };
 $("prev").onclick = () => step(-1); $("nextR").onclick = () => step(1);
 $("less").onclick = () => { if (S.start) return; S.mins = Math.max(10, S.mins - 5); SEGS = plan(); save(); paint(); };
 $("more").onclick = () => { if (S.start) return; S.mins = Math.min(60, S.mins + 5); SEGS = plan(); save(); paint(); };
@@ -255,7 +278,7 @@ $("back").onclick = () => {
 document.addEventListener("visibilitychange", () => { if (!document.hidden && S.start && !S.paused) wake(true); });
 
 function paint() {
-  const now = Date.now(), st = status(now), r = ROUTINES[S.routine];
+  const now = Date.now(), st = status(now), r = ROUTINE();
   const lockR = !!S.start && st.mode !== "done";
   $("prev").disabled = $("nextR").disabled = lockR;
   $("rname").textContent = S.routine === daily() ? "Today" : "Workout " + (S.routine + 1);
@@ -272,7 +295,7 @@ function paint() {
   const cur = live && st.g.k === "work" ? done : -1;
   $("bar").innerHTML = Array.from({ length: works }, (_, i) => `<i class="${i < done ? "d" : i === cur ? "c" : ""}"></i>`).join("");
   $("sets").textContent = st.mode === "done" ? "All " + works + " rounds" : live ? "Round " + Math.min(done + 1, works) + " of " + works : works + " rounds";
-  let phase = "Ready", pc = "idle", name = nm(r.moves[0]), next = r.moves.length + " exercises, repeated until time's up", clock = S.mins + ":00", cc = "", show = r.moves[0];
+  let phase = "Ready", pc = "idle", name = nm(r.moves[0]), next = (S.mins > MIXN ? MIXN + " exercises, then repeats" : S.mins + " exercises, full body"), clock = S.mins + ":00", cc = "", show = r.moves[0];
   if (live) {
     const g = st.g, ahead = SEGS.slice(st.i + 1).find((x) => x.k === "work");
     name = nm(g.m); show = g.m; clock = fmt(st.left);
@@ -321,7 +344,7 @@ const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let last = 0;
 function frame(t) {
   const st = paint(); cues(st);
-  const r = ROUTINES[S.routine], live = st.mode === "run" || st.mode === "paused";
+  const r = ROUTINE(), live = st.mode === "run" || st.mode === "paused";
   const move = live ? st.g.m[0] : st.mode === "done" ? "jacks" : r.moves[0][0];
   const working = st.mode === "run" && st.g.k === "work";
   const hz = (TEMPO[move] || 1) * (working ? 1 : 0.35);

@@ -84,7 +84,29 @@ function figure(m) {
 
 // Today's workout: same rotation as the coach page, so both show the same video each day.
 const d = new Date(), day = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
-const idx = (day * 7 + 3) % ROUTINES.length, R0 = ROUTINES[idx];
+
+// Full-body mix: every exercise from all the videos, grouped by area. Each day takes one from each group in turn
+// (cardio, legs, upper body, core), so any length covers the whole body and nothing repeats for 27 rounds.
+const AREA = {
+  cardio: ["Jumping jacks", "High knee taps", "Butt kicks", "Burpees", "Burpee broad jumps"],
+  legs: ["Squat taps", "Switch lunges", "Jump squats", "Lunges", "Squats", "Squat lunges", "Side leg raises"],
+  upper: ["Climbers", "Plank jacks", "High-low plank", "Plank toe taps", "Plank", "Side push-ups"],
+  core: ["Bicycles", "In and outs", "Side plank raises", "Russian twists", "Plank sways", "Flutter kicks", "Crunch punches", "Crunches", "Leg raises"],
+};
+const SRC = {};
+ROUTINES.forEach((r) => r.moves.forEach((x) => { const n = x[2] || NAMES[x[0]]; if (!SRC[n]) SRC[n] = [x[0], x[1], n, r.v]; }));
+const MIXES = 7, MIXN = 27, MIXC = new Map();
+const rand = (a) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const mixOf = (seed) => {
+  if (MIXC.has(seed)) return MIXC.get(seed);
+  const rnd = rand(seed * 2654435761), q = {};
+  for (const k in AREA) { const a = AREA[k].slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } q[k] = a; }
+  q.cardio.sort((a, b) => (a.startsWith("Burpee") ? 1 : 0) - (b.startsWith("Burpee") ? 1 : 0)); // warm up before burpees
+  const moves = [];
+  while (moves.length < MIXN) for (const k of ["cardio", "legs", "upper", "core"]) if (q[k].length) moves.push(SRC[q[k].shift()]);
+  const r = { name: "Mix", v: "", moves }; MIXC.set(seed, r); return r;
+};
+const idx = 0, R0 = mixOf(day * MIXES);
 const BG = new Color("#111214"), INK = new Color("#F2F2F2"), GRAY = new Color("#F2F2F2", 0.7), WORK = new Color("#FF4D2E"), EMBER = new Color("#E39F4F");
 
 function drawFigure(key, size) {
@@ -111,7 +133,7 @@ const top = w.addStack(); top.layoutHorizontally(); top.centerAlignContent();
 const left = top.addStack(); left.layoutVertically();
 text(left, "Today's workout", 13, WORK, "semibold");
 text(left, R0.name, fam === "small" ? 17 : 20);
-text(left, R0.moves.length + " moves · " + MINUTES + " min", 13, GRAY, "regular");
+text(left, Math.min(MINUTES, MIXN) + " exercises · " + MINUTES + " min", 13, GRAY, "regular");
 left.addSpacer(6);
 text(left, "First: " + nm(R0.moves[0]), 13, INK, "regular");
 if (fam !== "small") {
