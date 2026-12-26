@@ -23,6 +23,41 @@ body{margin:0;background:radial-gradient(120% 60% at 50% -10%,var(--sheen),trans
 button{font:inherit;color:inherit;border:0;cursor:pointer}
 button:focus-visible{outline:2px solid var(--work);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* music */
+.tr{display:flex;align-items:center;gap:8px}
+#musicBtn.on{color:var(--work)}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-radius:28px 28px 0 0;padding:18px 20px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -20px 60px -20px #0000004d;transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.8,.2,1);max-height:88vh;overflow:auto;max-width:520px;margin:0 auto}
+.sheet.open{transform:none}
+.scrim{position:fixed;inset:0;z-index:29;background:#0000004d;opacity:0;pointer-events:none;transition:opacity .3s}
+.scrim.open{opacity:1;pointer-events:auto}
+.sh-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.sh-head h2{margin:0;font-size:20px;font-weight:600;letter-spacing:-.02em}
+.vidslot{width:100%;aspect-ratio:16/9;border-radius:16px;background:var(--soft)}
+#ytwrap{position:fixed;z-index:31;border-radius:16px;overflow:hidden;background:#000;display:none}
+#ytwrap.show{display:block}
+#ytwrap iframe{width:100%;height:100%;display:block;border:0}
+.now{margin:14px 0 2px;font-weight:600;font-size:16px;line-height:1.3;letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.times{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+input[type=range].seek{width:100%;margin:10px 0 4px;accent-color:var(--work);height:28px}
+.mctl{display:flex;align-items:center;justify-content:center;gap:18px;margin:6px 0 14px}
+.mctl button{border:0;font:inherit;cursor:pointer}
+.mskip{width:52px;height:52px;border-radius:26px;background:var(--soft);color:var(--ink);font-size:13px;font-weight:600}
+.mplay{width:64px;height:64px;border-radius:32px;background:var(--pill);color:var(--pillink);display:grid;place-items:center}
+.mlist{list-style:none;margin:0;padding:0}
+.mlist button{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:none;border:0;padding:10px 0;font:inherit;color:var(--ink);cursor:pointer;border-top:1px solid var(--line)}
+.mlist img{width:64px;height:36px;border-radius:8px;object-fit:cover;flex:none;background:var(--soft)}
+.mlist span{font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mlist button.cur span{color:var(--work);font-weight:600}
+.madd{display:flex;gap:8px;margin-top:12px}
+.madd input{flex:1;min-width:0;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 16px;font:inherit;font-size:16px}
+.madd button{height:44px;padding:0 18px;border-radius:22px;border:0;background:var(--soft);color:var(--ink);font:inherit;font-weight:600}
+.dock{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:28;max-width:496px;margin:0 auto;background:var(--card);border-radius:22px;padding:8px 8px 8px 116px;display:none;align-items:center;gap:10px;min-height:70px;box-shadow:0 12px 40px -16px #0000005e}
+.dock.show{display:flex}
+.dock .dt{flex:1;min-width:0}
+.dock .dt b{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dock .dt small{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.dock button{width:44px;height:44px;border-radius:22px;border:0;background:var(--soft);color:var(--ink);display:grid;place-items:center;flex:none}
+body.music .app{padding-bottom:96px}
 </style>
 </head>
 <body>
@@ -43,7 +78,7 @@ body[data-phase=rest] .stage{--glow:var(--restt)}body[data-phase=idle] .stage{--
 .clock.go{color:var(--work)}.clock.ten{color:var(--rest)}
 </style>
 <main class="app">
-  <div class="top"><span class="phase idle" id="phase">Ready</span><span class="tr"><span class="sets" id="sets"></span><button class="icon" id="voice" aria-pressed="true" aria-label="Voice coach on"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg></button></span></div>
+  <div class="top"><span class="phase idle" id="phase">Ready</span><span class="tr"><span class="sets" id="sets"></span><button class="icon" id="musicBtn" aria-label="Music"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></button><button class="icon" id="voice" aria-pressed="true" aria-label="Voice coach on"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg></button></span></div>
   <section class="stage" aria-label="Exercise demonstration">
     <canvas id="cv" role="img" aria-label="Wireframe figure showing the exercise"></canvas>
     <a class="pv" id="pv" target="_blank" rel="noopener"><img id="pvimg" alt="Photo preview of the move" width="480" height="360"><span id="pvl">Preview</span></a>
@@ -234,7 +269,7 @@ const synth = window.speechSynthesis;
 const WORDS = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 function say(text, cut) {
   if (!S.voice || !synth) return;
-  try { if (cut) synth.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 1.05; synth.speak(u); } catch (e) {}
+  try { if (cut) synth.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 1.05; u.onstart = () => window.duck && duck(true); u.onend = () => window.duck && duck(false); synth.speak(u); } catch (e) {}
 }
 // Speak each cue once per segment: what's next when rest starts, then 10 to 1, then the move as it starts.
 function cues(st) {
@@ -364,13 +399,117 @@ resize(); requestAnimationFrame(frame);
 <script>
 // Self-update: if a newer version is on GitHub, reload it, so a saved copy on the phone never sticks around.
 (() => {
-  const BUILD = "2026-12-26-mix2";
+  const BUILD = "2026-12-26-music1";
   const check = () => fetch(location.pathname + "?check=" + Date.now(), { cache: "no-store" }).then((r) => r.text()).then((t) => {
     const m = t.match(/const BUILD = "([^"]+)"/);
     if (m && m[1] !== BUILD) { const q = new URLSearchParams(location.search); q.set("v", m[1]); location.replace(location.pathname + "?" + q); }
   }).catch(() => {});
   check(); document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
 })();
+</script>
+<div class="scrim" id="scrim"></div>
+<section class="sheet" id="sheet" role="dialog" aria-label="Music" aria-modal="true">
+  <div class="sh-head"><h2>Music</h2><button class="icon" id="mClose" aria-label="Close music"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="vidslot" id="vidslot"></div>
+  <p class="now" id="mNow">Pick a mix below</p>
+  <input class="seek" id="mSeek" type="range" min="0" max="100" value="0" step="1" aria-label="Position in the mix">
+  <div class="times"><span id="mCur">0:00</span><span id="mDur">0:00</span></div>
+  <div class="mctl"><button class="mskip" id="mBack" aria-label="Back 1 minute">−1m</button><button class="mplay" id="mPlay" aria-label="Play music"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></button><button class="mskip" id="mFwd" aria-label="Forward 1 minute">+1m</button></div>
+  <ul class="mlist" id="mList"></ul>
+  <form class="madd" id="mAdd"><input id="mUrl" type="url" inputmode="url" placeholder="Paste a YouTube link" aria-label="YouTube link to add"><button type="submit">Add</button></form>
+</section>
+<div class="dock" id="dock"><div class="dt"><b id="dTitle"></b><small id="dTime"></small></div><button id="dPlay" aria-label="Play music"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></button><button id="dOpen" aria-label="Open music"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button></div>
+<div id="ytwrap"><div id="yt"></div></div>
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+// Music: your mixes play in an embedded YouTube player beside the workout. The voice coach turns it down while it talks.
+const MIXES_DEFAULT = [
+  ["XkyqBRgU6wM", "Throwback South African Deep House Mix (Old School)"],
+  ["L119IaX6ANM", "Throwback South African Deep House Mix (Good Vibes)"],
+  ["zmu7DlLProE", "South African Deep House Mix, April 2026"],
+  ["JSnUhflg6xM", "KVRVBO DJ Set, Stay True Sounds at Truth Vol. 2"],
+  ["-HcmKFzVZRA", "Rose & Rhythm in Lagos, Afro House Jazz Mix"],
+  ["r_7_RJt2KvQ", "Too Fly to Stress, Afro House Jazz Mix"],
+  ["wpdJC0uKww8", "Afro House Jazz Mix (After 3AM)"],
+  ["uVUhJgICc7A", "Rhythm Room, Lagos, Afro House Jazz Mix"],
+  ["4mMNni0jghU", "Best of Afro Note Lounge, Afro Jazz & Soulful Lounge Mix"],
+];
+const M = (() => { let st = {}; try { st = JSON.parse(localStorage.getItem("hiitMusic") || "{}"); } catch (e) {} return { list: st.list || MIXES_DEFAULT, cur: st.cur ?? -1, pos: st.pos || {}, p: null, ready: false, playing: false, open: false }; })();
+const mSave = () => { try { localStorage.setItem("hiitMusic", JSON.stringify({ list: M.list, cur: M.cur, pos: M.pos })); } catch (e) {} };
+const q = (id) => document.getElementById(id);
+const mfmt = (t) => { t = Math.max(0, Math.floor(t || 0)); const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0"); };
+const PLAYI = q("mPlay").innerHTML, PAUSEI = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></svg>';
+// The player stays visible: full size in the sheet, or a small picture in the dock.
+function place() {
+  const w = q("ytwrap");
+  if (M.cur < 0) { w.classList.remove("show"); return; }
+  w.classList.add("show");
+  const r = (M.open ? q("vidslot") : q("dock")).getBoundingClientRect();
+  if (M.open) Object.assign(w.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", borderRadius: "16px" });
+  else Object.assign(w.style, { left: r.left + 8 + "px", top: r.top + 8 + "px", width: "96px", height: "54px", borderRadius: "12px" });
+}
+function list() {
+  q("mList").innerHTML = "";
+  M.list.forEach(([id, t], i) => {
+    const li = document.createElement("li"), b = document.createElement("button");
+    b.className = i === M.cur ? "cur" : "";
+    b.innerHTML = '<img alt="" loading="lazy" src="https://i.ytimg.com/vi/' + id + '/mqdefault.jpg"><span></span>';
+    b.querySelector("span").textContent = t; b.onclick = () => pick(i);
+    li.appendChild(b); q("mList").appendChild(li);
+  });
+}
+function ui() {
+  const t = M.cur >= 0 ? M.list[M.cur][1] : "Pick a mix below";
+  q("mNow").textContent = t; q("dTitle").textContent = t;
+  [q("mPlay"), q("dPlay")].forEach((b) => { b.innerHTML = M.playing ? PAUSEI : PLAYI; b.setAttribute("aria-label", M.playing ? "Pause music" : "Play music"); });
+  q("musicBtn").classList.toggle("on", M.playing);
+  q("dock").classList.toggle("show", M.cur >= 0 && !M.open);
+  document.body.classList.toggle("music", M.cur >= 0);
+  place();
+}
+function tick() {
+  if (!M.ready || M.cur < 0) return;
+  const c = M.p.getCurrentTime() || 0, d = M.p.getDuration() || 0;
+  if (!q("mSeek").dragging) { q("mSeek").max = Math.max(1, Math.floor(d)); q("mSeek").value = Math.floor(c); }
+  q("mCur").textContent = mfmt(c); q("mDur").textContent = mfmt(d); q("dTime").textContent = mfmt(c) + " / " + mfmt(d);
+  if (c > 5) { M.pos[M.list[M.cur][0]] = Math.floor(c); mSave(); }
+}
+function pick(i) {
+  M.cur = i; mSave(); list(); ui();
+  const id = M.list[i][0];
+  if (M.ready) M.p.loadVideoById({ videoId: id, startSeconds: M.pos[id] || 0 });
+}
+function toggle() { if (M.cur < 0) return pick(0); if (!M.ready) return; M.playing ? M.p.pauseVideo() : M.p.playVideo(); }
+function seekBy(s) { if (M.ready && M.cur >= 0) { M.p.seekTo(Math.max(0, (M.p.getCurrentTime() || 0) + s), true); tick(); } }
+function openSheet(on) { M.open = on; q("sheet").classList.toggle("open", on); q("scrim").classList.toggle("open", on); ui(); setTimeout(place, 380); }
+window.onYouTubeIframeAPIReady = () => {
+  const id = M.cur >= 0 ? M.list[M.cur][0] : M.list[0][0];
+  M.p = new YT.Player("yt", { width: "100%", height: "100%", videoId: id,
+    playerVars: { playsinline: 1, rel: 0, start: M.pos[id] || 0 },
+    events: {
+      onReady: () => { M.ready = true; ui(); tick(); },
+      onStateChange: (e) => { M.playing = e.data === 1; ui(); if (e.data === 0 && M.cur >= 0) { M.pos[M.list[M.cur][0]] = 0; pick((M.cur + 1) % M.list.length); } },
+    } });
+};
+// Turn the music down while the coach speaks.
+window.duck = (on) => { try { if (M.ready && M.playing) M.p.setVolume(on ? 30 : 100); } catch (e) {} };
+q("musicBtn").onclick = () => openSheet(true); q("mClose").onclick = () => openSheet(false); q("scrim").onclick = () => openSheet(false); q("dOpen").onclick = () => openSheet(true);
+q("mPlay").onclick = toggle; q("dPlay").onclick = toggle; q("mBack").onclick = () => seekBy(-60); q("mFwd").onclick = () => seekBy(60);
+const sk = q("mSeek");
+sk.oninput = () => { sk.dragging = true; q("mCur").textContent = mfmt(+sk.value); };
+sk.onchange = () => { sk.dragging = false; if (M.ready) M.p.seekTo(+sk.value, true); };
+q("mAdd").onsubmit = (e) => {
+  e.preventDefault();
+  const m = q("mUrl").value.trim().match(/(?:v=|youtu\.be\/|shorts\/|live\/)([\w-]{11})/);
+  q("mUrl").value = "";
+  if (!m) { q("mUrl").placeholder = "That isn't a YouTube link"; return; }
+  if (!M.list.some((x) => x[0] === m[1])) M.list.unshift([m[1], "Added mix"]);
+  mSave(); pick(M.list.findIndex((x) => x[0] === m[1]));
+  fetch("https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v=" + m[1]).then((r) => r.json())
+    .then((j) => { const k = M.list.findIndex((x) => x[0] === m[1]); if (k >= 0 && j.title) { M.list[k][1] = j.title; mSave(); list(); ui(); } }).catch(() => {});
+};
+addEventListener("resize", place); addEventListener("scroll", place, { passive: true });
+setInterval(tick, 1000); list(); ui();
 </script>
 </body>
 </html>
