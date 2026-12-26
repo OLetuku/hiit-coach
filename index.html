@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="claude:search" content="A voice-guided HIIT interval coach with a different THENX video workout each day, that runs 45 seconds of work and 15 seconds of rest through bodyweight cardio routines. A wireframe human figure on a black stage demonstrates each move while a spoken coach announces what is up next and counts down the last five seconds. Pick a routine, set 10 to 30 minutes and press start; also called an interval timer or workout timer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#060809;--panel:#0b0e11;--ink:#f2f2f2;--mute:#8a8e9a;--line:#1d2228;--work:#e39f4f;--rest:#5ed29c}
 *{box-sizing:border-box;min-width:0}
@@ -29,15 +29,16 @@ button:focus-visible{outline:2px solid var(--rest);outline-offset:2px}
 .app{min-height:100dvh;display:grid;grid-template-rows:auto minmax(260px,1fr) auto;max-width:720px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 2px 0}.tr{display:flex;align-items:center;gap:4px}
 .icon{width:44px;height:44px;margin-right:-10px;background:none;color:var(--rest);display:grid;place-items:center}.icon[aria-pressed=false]{color:var(--mute)}.icon .x{display:none}.icon[aria-pressed=false] .x{display:block}.icon[aria-pressed=false] .w{display:none}
-.phase{font-weight:600;font-size:15px;color:var(--work)}
+.phase{display:inline-flex;align-items:center;gap:8px;font-weight:500;font-size:14px;color:var(--work);transition:color .4s}.phase::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 12px currentColor}
 .phase.rest{color:var(--rest)}.phase.idle{color:var(--mute)}
-.sets{font-size:15px;color:var(--mute);font-variant-numeric:tabular-nums}
-.stage{position:relative;margin:8px -16px 0}
+.sets{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.stage{position:relative;margin:8px -16px 0;--glow:#e39f4f}.stage::before{content:"";position:absolute;inset:10% 5% 0;background:radial-gradient(closest-side,color-mix(in srgb,var(--glow) 16%,transparent),transparent);transition:background .6s;pointer-events:none}
+body[data-phase=rest] .stage{--glow:#5ed29c}body[data-phase=idle] .stage{--glow:#8a8e9a}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hud{position:absolute;left:16px;right:16px;bottom:8px;pointer-events:none}
-.name{font-weight:800;font-size:clamp(32px,9vw,52px);line-height:1.05;margin:0}
-.next{color:var(--mute);font-size:16px;margin:4px 0 0}
-.clock{position:absolute;right:16px;top:8px;font-weight:800;font-size:clamp(48px,15vw,88px);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.name{font-weight:600;font-size:clamp(32px,9vw,50px);line-height:1.05;letter-spacing:-.025em;margin:0}
+.next{color:var(--mute);font-size:16px;margin:6px 0 0}
+.clock{position:absolute;right:14px;top:0;font-weight:200;font-size:clamp(56px,18vw,104px);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.05em;transition:color .4s}
 .clock.go{color:var(--work)}.clock.ten{color:var(--rest)}
 </style>
 <main class="app">
@@ -49,22 +50,22 @@ button:focus-visible{outline:2px solid var(--rest);outline-offset:2px}
     <div class="hud"><h1 class="name" id="name">HIIT</h1><p class="next" id="next">45s on, 15s rest</p></div>
   </section>
   <style>
-  .bar{display:flex;gap:3px;height:4px;margin:12px 0 12px}
-  .bar i{flex:1;border-radius:3px;background:#ffffff22}
-  .bar i.d{background:var(--work)}.bar i.c{background:var(--ink)}
+  .bar{display:flex;gap:4px;height:3px;margin:14px 2px 16px}
+  .bar i{flex:1;border-radius:2px;background:#ffffff1a;transition:background .4s}
+  .bar i.d{background:var(--work)}.bar i.c{background:var(--ink);box-shadow:0 0 8px #fff6}
   .ctl{display:grid;gap:12px}
   .row{display:flex;gap:8px;align-items:center}
   .pick{display:flex;align-items:center;gap:4px}.pick b,.dur b{font-weight:600;min-width:4.6em;text-align:center;font-variant-numeric:tabular-nums}
-  #setup{justify-content:space-between}#setup[hidden]{display:none}
+  #setup{justify-content:space-between;background:#ffffff08;border:1px solid #ffffff0f;border-radius:30px;padding:4px}#setup[hidden]{display:none}
   .round{background:none!important;border:0!important;color:var(--mute)}
   .round:disabled{opacity:.35}
-  .pv{position:absolute;left:16px;top:8px;width:min(40%,190px);border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#000;text-decoration:none;color:var(--ink)}
-  .pv img{display:block;width:100%;height:auto}.pv span{position:absolute;left:8px;bottom:6px;font-size:13px;font-weight:600;background:#000a;padding:1px 8px;border-radius:10px}.pv.bare{width:auto;border:0;background:none}.pv.bare span{position:static;display:inline-block;color:var(--rest);background:none;padding:10px 0;font-size:15px}.pv img[hidden]{display:none}
+  .pv{position:absolute;left:16px;top:6px;width:min(31%,150px);border-radius:16px;overflow:hidden;border:1px solid #ffffff1a;background:#000;text-decoration:none;color:var(--ink);box-shadow:0 12px 32px -12px #000}
+  .pv img{display:block;width:100%;height:auto}.pv span{position:absolute;left:8px;bottom:8px;font-size:13px;font-weight:500;background:#0008;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:2px 10px;border-radius:12px}.pv.bare{width:auto;border:0;background:none}.pv.bare span{position:static;display:inline-block;color:var(--rest);background:none;padding:10px 0;font-size:15px}.pv img[hidden]{display:none}
     .dur{display:flex;align-items:center;gap:4px}
   .round{width:44px;height:44px;border-radius:22px;background:var(--panel);border:1px solid var(--line);font-size:20px;line-height:1}
-  .main{flex:1;min-height:56px;border-radius:28px;background:var(--ink);color:var(--bg);font-weight:800;font-size:18px}
-  .main.pause{background:var(--work)}
-  .side{width:64px;height:56px;background:none;color:var(--mute);font-weight:600;font-size:15px}
+  .main{flex:1;min-height:62px;border-radius:31px;background:linear-gradient(180deg,#fff,#dcdcdc);color:#060809;font-weight:600;font-size:17px;letter-spacing:.01em;box-shadow:0 12px 30px -14px #fff8;transition:transform .15s,background .3s}.main:active{transform:scale(.98)}
+  .main.pause{background:linear-gradient(180deg,#efb36a,#e39f4f);box-shadow:0 12px 30px -12px #e39f4f99}
+  .side{width:56px;height:56px;border-radius:28px;background:#ffffff0a;border:1px solid #ffffff12;color:var(--ink);display:grid;place-items:center;transition:opacity .3s}
   .side:disabled{opacity:0;pointer-events:none}
   </style>
   <div>
@@ -75,9 +76,9 @@ button:focus-visible{outline:2px solid var(--rest);outline-offset:2px}
         <div class="dur" role="group" aria-label="Workout length"><button class="round" id="less" aria-label="5 minutes less">&minus;</button><b id="mins">20 min</b><button class="round" id="more" aria-label="5 minutes more">+</button></div>
       </div>
       <div class="row">
-        <button class="side" id="back" disabled aria-label="Restart this move">Back</button>
+        <button class="side" id="back" disabled aria-label="Restart this move"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 20 9 12l10-8z"/><path d="M5 19V5"/></svg></button>
         <button class="main" id="go">Start</button>
-        <button class="side" id="skip" disabled aria-label="Skip to next">Skip</button>
+        <button class="side" id="skip" disabled aria-label="Skip to next"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 4 10 8-10 8z"/><path d="M19 5v14"/></svg></button>
       </div>
     </div>
   </div>
@@ -177,6 +178,7 @@ const $ = (i) => document.getElementById(i);
 let store = {}; try { store = JSON.parse(localStorage.getItem("hiit") || "{}"); } catch (e) {}
 const DAY = () => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
 const daily = () => (DAY() * 7 + 3) % ROUTINES.length;
+const SKIP_I = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 4 10 8-10 8z"/><path d="M19 5v14"/></svg>`, RST_I = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>`;
 const GIF = {"Mountain climbers":"Mountain_Climbers","Switching lunges":"Scissors_Jump","High to low plank":"Plank","Plank side to side":"Plank","Side jump squats":"Freehand_Jump_Squat","Jumping jacks":"Star_Jump","Butt kicks":"Single_Leg_Butt_Kick","High knee taps":"Fast_Skipping","Squat taps":"Bodyweight_Squat","Squats":"Bodyweight_Squat","Switch lunges":"Scissors_Jump","Lunges":"Bodyweight_Walking_Lunge","Squat lunges":"Bodyweight_Walking_Lunge","Climbers":"Mountain_Climbers","High-low plank":"Plank","Plank":"Plank","Plank sways":"Plank","Plank toe taps":"Plank","Side plank raises":"Push_Up_to_Side_Plank","Jump squats":"Freehand_Jump_Squat","Bicycles":"Air_Bike","In and outs":"Seated_Leg_Tucks","Russian twists":"Russian_Twist","Flutter kicks":"Flutter_Kicks","Leg raises":"Flat_Bench_Lying_Leg_Raise","Side leg raises":"Side_Leg_Raises","Crunches":"Crunches","Crunch punches":"Crunches","Side push-ups":"Pushups"};
 const qw = parseInt(new URLSearchParams(location.search).get("w"), 10);
 const S = { routine: qw >= 0 && qw < ROUTINES.length ? qw : store.pick && store.pick.d === DAY() ? store.pick.i : daily(), mins: store.mins ?? 20, start: 0, paused: 0, voice: store.voice ?? true, said: {} };
@@ -262,7 +264,7 @@ function paint() {
   const [word, cls] = { idle: ["Start", ""], run: ["Pause", "pause"], paused: ["Resume", ""], done: ["Again", ""] }[st.mode];
   $("go").textContent = word; $("go").className = "main " + cls;
   const live = st.mode === "run" || st.mode === "paused";
-  $("skip").disabled = !live; $("skip").textContent = st.mode === "paused" ? "Restart" : "Skip"; $("skip").setAttribute("aria-label", st.mode === "paused" ? "Restart workout" : "Skip to next");
+  $("skip").disabled = !live; const sk = st.mode === "paused" ? "r" : "s"; if ($("skip").dataset.k !== sk) { $("skip").dataset.k = sk; $("skip").innerHTML = sk === "r" ? RST_I : SKIP_I; } $("skip").setAttribute("aria-label", st.mode === "paused" ? "Restart workout" : "Skip to next");
   $("back").disabled = !live || st.g.k === "ready"; $("setup").hidden = live;
   const works = SEGS.filter((g) => g.k === "work").length;
   const done = st.mode === "done" ? works : live ? SEGS.slice(0, st.i).filter((g) => g.k === "work").length : 0;
@@ -279,6 +281,7 @@ function paint() {
   } else if (st.mode === "done") { phase = "Done"; pc = "rest"; name = "Workout complete"; next = S.mins + " minutes · " + works + " sets"; clock = "0:00"; }
   const gid = GIF[nm(show)] || GIF[NAMES[show[0]]], pv = $("pv"); pv.href = yt(r, show); $("pvimg").hidden = !gid; pv.classList.toggle("bare", !gid); $("pvl").textContent = gid ? "Preview" : "Watch in video";
   if (gid) { const src = "gifs/" + gid + ".gif"; if (!$("pvimg").src.endsWith(src)) $("pvimg").src = src; }
+  document.body.dataset.phase = pc || "work";
   $("phase").textContent = phase; $("phase").className = "phase " + pc;
   $("name").textContent = name; $("next").textContent = next;
   $("clock").textContent = clock; $("clock").className = "clock " + cc;
@@ -298,7 +301,7 @@ const grid = new THREE.GridHelper(8, 32, 0xffffff, 0xffffff); grid.material.tran
 const fig = new THREE.Group(); scene.add(fig);
 const limbs = Array.from({ length: 13 }, () => { const l = new THREE.LineSegments(limbGeo, bodyMat); fig.add(l); return l; });
 const head = new THREE.LineSegments(headGeo, bodyMat); fig.add(head);
-const dotGeo = new THREE.SphereGeometry(0.035, 8, 8), dots = Array.from({ length: 13 }, () => { const m = new THREE.Mesh(dotGeo, new THREE.MeshBasicMaterial({ color: 0xe39f4f, transparent: true })); fig.add(m); return m; });
+const dotGeo = new THREE.SphereGeometry(0.026, 8, 8), dots = Array.from({ length: 13 }, () => { const m = new THREE.Mesh(dotGeo, new THREE.MeshBasicMaterial({ color: 0xe39f4f, transparent: true })); fig.add(m); return m; });
 const UP = new THREE.Vector3(0, 1, 0), va = new THREE.Vector3(), vb = new THREE.Vector3();
 function place(P) {
   const { bones, joints, head: hd } = pose(P);
