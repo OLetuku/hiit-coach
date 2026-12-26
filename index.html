@@ -48,7 +48,7 @@ body[data-phase=rest] .stage{--glow:var(--restt)}body[data-phase=idle] .stage{--
     <canvas id="cv" role="img" aria-label="Wireframe figure showing the exercise"></canvas>
     <a class="pv" id="pv" target="_blank" rel="noopener"><img id="pvimg" alt="Photo preview of the move" width="480" height="360"><span id="pvl">Preview</span></a>
     <div class="clock" id="clock" aria-live="off">20:00</div>
-    <div class="hud"><h1 class="name" id="name">HIIT</h1><p class="next" id="next">45s on, 15s rest</p></div>
+    <div class="hud"><h1 class="name" id="name">HIIT</h1><p class="next" id="next">45s work, 15s rest</p></div>
   </section>
   <style>
   .bar{display:flex;gap:3px;height:4px;margin:16px 4px 18px}
@@ -271,15 +271,15 @@ function paint() {
   const done = st.mode === "done" ? works : live ? SEGS.slice(0, st.i).filter((g) => g.k === "work").length : 0;
   const cur = live && st.g.k === "work" ? done : -1;
   $("bar").innerHTML = Array.from({ length: works }, (_, i) => `<i class="${i < done ? "d" : i === cur ? "c" : ""}"></i>`).join("");
-  $("sets").textContent = live || st.mode === "done" ? Math.min(done + (cur >= 0 ? 1 : 0), works) + " of " + works : r.moves.length + " moves";
-  let phase = "Ready", pc = "idle", name = nm(r.moves[0]), next = "First of " + r.moves.length + " moves · 45s on, 15s rest", clock = S.mins + ":00", cc = "", show = r.moves[0];
+  $("sets").textContent = st.mode === "done" ? "All " + works + " rounds" : live ? "Round " + Math.min(done + 1, works) + " of " + works : works + " rounds";
+  let phase = "Ready", pc = "idle", name = nm(r.moves[0]), next = r.moves.length + " exercises, repeated until time's up", clock = S.mins + ":00", cc = "", show = r.moves[0];
   if (live) {
     const g = st.g, ahead = SEGS.slice(st.i + 1).find((x) => x.k === "work");
     name = nm(g.m); show = g.m; clock = fmt(st.left);
     if (g.k === "work") { phase = "Work"; pc = ""; cc = "go"; next = ahead ? "Up next: " + nm(ahead.m) : "Last one. Finish strong"; }
     else { phase = g.k === "ready" ? "Get ready" : "Rest · up next"; pc = "rest"; next = "Starts in " + Math.ceil(st.left / 1000) + "s"; if (st.left <= 10000) cc = "ten"; }
     if (st.mode === "paused") phase = "Paused · " + phase;
-  } else if (st.mode === "done") { phase = "Done"; pc = "rest"; name = "Workout complete"; next = S.mins + " minutes · " + works + " sets"; clock = "0:00"; }
+  } else if (st.mode === "done") { phase = "Done"; pc = "rest"; name = "Workout complete"; next = S.mins + " minutes · " + works + " rounds"; clock = "0:00"; }
   const gid = GIF[nm(show)] || GIF[NAMES[show[0]]], pv = $("pv"); pv.href = yt(r, show); $("pvimg").hidden = !gid; pv.classList.toggle("bare", !gid); $("pvl").textContent = gid ? "Preview" : "Watch in video";
   if (gid) { const src = "gifs/" + gid + ".gif"; if (!$("pvimg").src.endsWith(src)) $("pvimg").src = src; }
   document.body.dataset.phase = pc || "work";
